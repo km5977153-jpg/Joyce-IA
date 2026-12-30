@@ -58,7 +58,9 @@ try{
   if(me&&!(me.premiumUntil>Date.now())){const day=new Date().toDateString();if(me.day!==day){me.day=day;me.count=0}
    if(me.count>=db.config.freeLimit)return send(r,402,{error:`Limite gratuite atteinte. Premium : ${db.config.price}. ${db.config.payInfo}`});me.count++}
   note('user',messages.at(-1)?.text||'');
-  const last=messages.at(-1);if(!image&&!last?.files?.length&&/^\s*(bonjour|bonsoir|salut|hello|coucou)(\s+joyce(\s+ia)?)?[\s!.,]*$/i.test(last?.text||'')){note('ai',db.config.greeting);r.writeHead(200,{'Content-Type':'text/plain; charset=utf-8'});return r.end(db.config.greeting)}
+  const last=messages.at(-1);
+  const veutImage=image||/^\s*((peux[- ]tu|tu peux|je veux|je voudrais)\s+)?(me\s+)?((cr[ée]{1,2}[rsz]?|g[ée]n[èé]re[rsz]?|fais|faire)(-moi| moi)?\s+(une?\s+|l['’])?(image|photo|dessin)|dessine[rsz]?(?![a-zé]))/i.test(last?.text||'');
+  if(veutImage&&!db.config.imageModel){const t='La création d’images n’est pas encore disponible.';note('ai',t);r.writeHead(200,{'Content-Type':'text/plain; charset=utf-8'});return r.end(t)}if(!image&&!last?.files?.length&&/^\s*(bonjour|bonsoir|salut|hello|coucou)(\s+joyce(\s+ia)?)?[\s!.,]*$/i.test(last?.text||'')){note('ai',db.config.greeting);r.writeHead(200,{'Content-Type':'text/plain; charset=utf-8'});return r.end(db.config.greeting)}
   if(image){if(!db.config.imageModel)return send(r,500,{error:'Modèle d’image non configuré.'});
    const g=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(db.config.imageModel)}:generateContent`,{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':apiKey()},body:JSON.stringify({contents:[{role:'user',parts:[{text:String(messages.at(-1)?.text||'')}]}],generationConfig:{responseModalities:['TEXT','IMAGE']}})});
    const p=g.ok&&(await g.json()).candidates?.[0]?.content?.parts?.find(x=>x.inlineData);
