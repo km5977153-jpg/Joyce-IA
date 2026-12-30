@@ -9,7 +9,7 @@ const DB=path.join(__dirname,'data.json');
 const DEF={colors:{bg:'#fbf6f1',surface:'#ffffff',text:'#35241e',muted:'#7d685f',primary:'#6b4235',accent:'#c4553f',plus:'#111111',userBubble:'#f4ddd4',aiBubble:'#ffffff',border:'#eadbd2'},
 name:'Joyce IA',subtitle:'L’intelligence partenaire',welcome:'Bonjour, je suis Joyce.',help:'Écrivez ou parlez, nous avançons ensemble.',
 suggestions:['Aide-moi à organiser ma journée','Explique-moi un sujet simplement','Rédige un message'],showSuggestions:true,suggestionsFirst:true,radius:18,
-voice:{name:'',rate:1,pitch:1,volume:1,autoRead:false},model:GEMINI_MODEL,imageModel:process.env.GEMINI_IMAGE_MODEL||'',temperature:0.7,system:'Tu es Joyce, une partenaire chaleureuse et claire. Réponds en français.',maintenance:false,icon:'orb',iconImage:'',search:false,freeLimit:20,price:'',payInfo:'',greeting:'Bonjour, je suis Joyce IA, une intelligence artificielle développée par Joyce.'};
+voice:{name:'',rate:1.3,pitch:1.6,volume:1,autoRead:false},model:GEMINI_MODEL,imageModel:process.env.GEMINI_IMAGE_MODEL||'',temperature:0.7,system:'Tu es Joyce, une partenaire chaleureuse et claire. Réponds en français.',maintenance:false,icon:'orb',iconImage:'',search:false,freeLimit:20,price:'',payInfo:'',greeting:'Bonjour, je suis Joyce IA, une intelligence artificielle développée par Joyce.'};
 let db={config:DEF,history:[],audit:[]};
 try{db=JSON.parse(fs.readFileSync(DB))}catch(e){if(e.code!=='ENOENT')throw e}
 db.config={...DEF,...db.config};db.users||={};
