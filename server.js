@@ -18,8 +18,12 @@ const clients=new Set(),sessions=new Map(),hits=new Map();
 const pub=()=>{const {system,model,imageModel,temperature,...c}=db.config;return {...c,clientId:GOOGLE_CLIENT_ID}};
 const apiKey=()=>db.apiKey||GEMINI_API_KEY;
 const sha=t=>hash(t||'').toString('hex');
-const who=q=>Object.values(db.users).find(x=>x.sessions?.includes(sha(q.headers.authorization)));
-function open_(x){const t=crypto.randomBytes(32).toString('hex');x.sessions=[...(x.sessions||[]),sha(t)].slice(-5);save();return t}
+// Session chiffrée gardée par le téléphone : elle survit à un redémarrage, même si data.json est effacé
+const SKEY=crypto.scryptSync(ADMIN_SECRET,'joyce-sessions',32);
+function open_(x){const iv=crypto.randomBytes(12),c=crypto.createCipheriv('aes-256-gcm',SKEY,iv),d=Buffer.concat([c.update(JSON.stringify({e:x.email,p:x.pass,t:Date.now()})),c.final()]);save();return Buffer.concat([iv,c.getAuthTag(),d]).toString('base64url')}
+function who(q){try{const b=Buffer.from(q.headers.authorization||'','base64url'),c=crypto.createDecipheriv('aes-256-gcm',SKEY,b.subarray(0,12),{authTagLength:16});c.setAuthTag(b.subarray(12,28));
+ const {e,p,t}=JSON.parse(Buffer.concat([c.update(b.subarray(28)),c.final()]));if(Date.now()-t>15552e6||db.gone?.[e]>=t)return;
+ if(!Object.hasOwn(db.users,e)){db.users[e]={email:e,pass:p,log:[]};save()}return db.users[e]}catch{}}
 const view=()=>({...db,users:Object.fromEntries(Object.entries(db.users).map(([k,{pass,sessions,...x}])=>[k,x])),apiKey:undefined,hasKey:!!apiKey()});
 const users=new Map();
 const push=()=>clients.forEach(r=>r.write(`data: ${JSON.stringify(pub())}\n\n`));
@@ -108,7 +112,7 @@ try{
   else if(u.endsWith('/rollback')&&db.history[b.index])commit(db.history[b.index].config,ip,'restauration');
   else if(u.endsWith('/key')){db.apiKey=String(b.key||'').trim().slice(0,200);db.audit.unshift({at:new Date().toISOString(),ip,what:'clé API modifiée'});save()}
   else if(u.endsWith('/user')&&Object.hasOwn(db.users,b.email)){const x=db.users[b.email];
-   if(b.action==='delete')delete db.users[b.email];else if(b.action==='block')x.blocked=!x.blocked;else if(b.action==='verify')x.verified=!x.verified;else if(b.action==='premium')x.premiumUntil=x.premiumUntil>Date.now()?0:Date.now()+2592e6;
+   if(b.action==='delete'){delete db.users[b.email];(db.gone||={})[b.email]=Date.now()}else if(b.action==='block')x.blocked=!x.blocked;else if(b.action==='verify')x.verified=!x.verified;else if(b.action==='premium')x.premiumUntil=x.premiumUntil>Date.now()?0:Date.now()+2592e6;
    db.audit.unshift({at:new Date().toISOString(),ip,what:b.action+' '+b.email});save()}
   else return send(r,400,{error:'Demande invalide.'});
   return send(r,200,view())}
